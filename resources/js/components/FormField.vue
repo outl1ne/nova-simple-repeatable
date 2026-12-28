@@ -164,11 +164,22 @@ export default {
     },
 
     addRow() {
-      this.rows.push(this.copyFields(this.field.fields, this.rows.length));
+      const usedIndexes = this.rows.map(row => Number(row[0].attribute.split('---').pop()));
+      this.rows.push(this.copyFields(this.field.fields, Math.max(-1, ...usedIndexes) + 1));
     },
 
     deleteRow(index) {
       this.rows.splice(index, 1);
+    },
+  },
+
+  watch: {
+    errors() {
+      this.rows.forEach((row, position) => {
+        row.forEach(field => {
+          field.validationKey = `${this.field.attribute}---${field.originalAttribute}---${position}`;
+        });
+      });
     },
   },
 
