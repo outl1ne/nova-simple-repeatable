@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] - 29-12-2026
+
+### Fixed
+
+- Text typed into text fields being saved as something else when it looked like JSON, for example `12345678901234567890` was rounded and `12e4` became `120000`. Text fields now always submit a string, also for values like `123`
+
 ## [3.0.2] - 28-12-2026
 
 ### Fixed

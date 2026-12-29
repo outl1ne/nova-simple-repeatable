@@ -104,6 +104,21 @@ import { HandlesValidationErrors, DependentFormField, Errors } from 'laravel-nov
 import HandlesRepeatable from '../mixins/HandlesRepeatable';
 import _set from 'lodash/set';
 
+const TEXT_COMPONENTS = [
+  'text-field',
+  'textarea-field',
+  'email-field',
+  'url-field',
+  'password-field',
+  'slug-field',
+  'color-field',
+  'markdown-field',
+  'trix-field',
+];
+
+// Nova's Number field is a text-field with a number type.
+const isTextField = field => TEXT_COMPONENTS.includes(field.component) && field.type !== 'number';
+
 export default {
   mixins: [HandlesValidationErrors, HandlesRepeatable, DependentFormField],
 
@@ -118,42 +133,44 @@ export default {
       const allValues = [];
 
       for (const row of this.rows) {
-        let formData = new FormData();
         const rowValues = {};
 
-        // Fill formData with field values
-        row.forEach(field => field.fill(formData));
+        for (const field of row) {
+          const fieldData = new FormData();
+          field.fill(fieldData);
 
-        // Save field values to rowValues
-        for (const item of formData) {
-          let normalizedValue = null;
+          // Save field values to rowValues
+          for (const item of fieldData) {
+            let normalizedValue = item[1];
 
-          let key = item[0];
-          if (key.split('---').length === 3) {
-            key = key.split('---').slice(1).join('---');
-          }
-          key = key.replace(/---\d+/, '');
+            let key = item[0];
+            if (key.split('---').length === 3) {
+              key = key.split('---').slice(1).join('---');
+            }
+            key = key.replace(/---\d+/, '');
 
-          // Is key is an array, we need to remove the '.en' part from '.en[0]'
-          const isArray = !!key.match(ARR_REGEX());
-          if (isArray) {
-            const result = ARR_REGEX().exec(key);
-            key = `${key.slice(0, result.index)}${key.slice(result.index + result[0].length)}`;
-          }
+            // Is key is an array, we need to remove the '.en' part from '.en[0]'
+            const isArray = !!key.match(ARR_REGEX());
+            if (isArray) {
+              const result = ARR_REGEX().exec(key);
+              key = `${key.slice(0, result.index)}${key.slice(result.index + result[0].length)}`;
+            }
 
-          try {
-            // Attempt to parse value
-            normalizedValue = JSON.parse(item[1]);
-          } catch (e) {
-            // Value is already a valid string
-            normalizedValue = item[1];
-          }
+            // Parsing typed text would change it: "12345678901234567890" gets rounded and "12e4" becomes 120000
+            if (!isTextField(field)) {
+              try {
+                normalizedValue = JSON.parse(item[1]);
+              } catch (e) {
+                // Value is already a valid string
+              }
+            }
 
-          if (isArray) {
-            if (!rowValues[key]) rowValues[key] = [];
-            rowValues[key].push(normalizedValue);
-          } else {
-            _set(rowValues, key, normalizedValue);
+            if (isArray) {
+              if (!rowValues[key]) rowValues[key] = [];
+              rowValues[key].push(normalizedValue);
+            } else {
+              _set(rowValues, key, normalizedValue);
+            }
           }
         }
 
